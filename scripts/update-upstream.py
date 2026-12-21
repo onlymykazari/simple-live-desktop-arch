@@ -5,6 +5,7 @@ import json
 import os
 import re
 import sys
+import time
 import urllib.request
 from pathlib import Path
 
@@ -14,29 +15,51 @@ PKGBUILD = ROOT / "PKGBUILD"
 SRCINFO = ROOT / ".SRCINFO"
 
 
-def fetch_bytes(url: str) -> bytes:
-    headers = {"User-Agent": "simple-live-desktop-arch-updater"}
+def download_headers(url: str) -> dict[str, str]:
+    headers = {"User-Agent": "simple-live-desktop-arch-updater", "Accept-Encoding": "identity"}
     if "api.github.com" in url:
         headers["Accept"] = "application/vnd.github+json"
         token = os.environ.get("GITHUB_TOKEN")
         if token:
             headers["Authorization"] = f"Bearer {token}"
-    req = urllib.request.Request(url, headers=headers)
-    with urllib.request.urlopen(req, timeout=120) as resp:
-        return resp.read()
+    return headers
+
+
+def retry_download(url: str, action, attempts: int = 5):
+    for attempt in range(1, attempts + 1):
+        try:
+            req = urllib.request.Request(url, headers=download_headers(url))
+            with urllib.request.urlopen(req, timeout=300) as resp:
+                return action(resp)
+        except Exception as exc:  # 网络抖动时重试整个下载
+            if attempt == attempts:
+                raise
+            wait = attempt * 3
+            print(f"下载失败 ({attempt}/{attempts}): {exc}，{wait}s 后重试", file=sys.stderr)
+            time.sleep(wait)
+
+
+def fetch_bytes(url: str) -> bytes:
+    return retry_download(url, lambda resp: resp.read())
 
 
 def sha256_url(url: str) -> str:
-    headers = {"User-Agent": "simple-live-desktop-arch-updater"}
-    digest = hashlib.sha256()
-    req = urllib.request.Request(url, headers=headers)
-    with urllib.request.urlopen(req, timeout=300) as resp:
+    def hash_stream(resp) -> str:
+        expected = resp.headers.get("Content-Length")
+        expected = int(expected) if expected and expected.isdigit() else None
+        digest = hashlib.sha256()
+        size = 0
         while True:
             chunk = resp.read(1024 * 1024)
             if not chunk:
                 break
+            size += len(chunk)
             digest.update(chunk)
-    return digest.hexdigest()
+        if expected is not None and size != expected:
+            raise IOError(f"下载不完整: {size}/{expected} 字节")
+        return digest.hexdigest()
+
+    return retry_download(url, hash_stream)
 
 
 def version_key(version: str) -> tuple[int, ...]:
