@@ -36,6 +36,8 @@ as_root tar -xzf "$ROOTFS_TARBALL" -C "$ROOTFS" --numeric-owner
 mkdir -p "$ROOTFS/proc" "$ROOTFS/sys" "$ROOTFS/dev" "$ROOTFS/etc"
 as_root rm -f "$ROOTFS/etc/resolv.conf"
 as_root cp /etc/resolv.conf "$ROOTFS/etc/resolv.conf"
+# Pacman 7 在 chroot 中无法正确探测 cachedir 挂载点，关闭磁盘空间预检查。
+as_root sed -i 's/^CheckSpace/#CheckSpace/' "$ROOTFS/etc/pacman.conf"
 
 cleanup() {
   as_root umount "$ROOTFS/dev" 2>/dev/null || true
@@ -58,7 +60,7 @@ echo "Installing base-devel and package dependencies in chroot..."
 as_root chroot "$ROOTFS" /usr/bin/bash -ceu '
   pacman-key --init
   pacman-key --populate archlinuxarm
-  pacman -Syu --noconfirm --needed
+  pacman -Syu --noconfirm --needed --ignore 'linux-aarch64,linux-firmware*'
   pacman -S --noconfirm --needed base-devel curl gnupg "$@"
   if ! id -u builder >/dev/null 2>&1; then
     useradd -m builder
