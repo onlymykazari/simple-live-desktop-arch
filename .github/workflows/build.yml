@@ -1,0 +1,57 @@
+name: Build Arch package
+
+on:
+  push:
+    branches: [master, main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Build and publish a GitHub Release for the current PKGBUILD version
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-aarch64:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build package in Arch Linux ARM chroot
+        run: bash scripts/ci-build-aarch64.sh
+
+      - name: Read package version
+        id: vars
+        run: |
+          version=$(sed -n 's/^pkgver=//p' PKGBUILD)
+          echo "pkgver=$version" >> "$GITHUB_OUTPUT"
+          echo "Package version: $version"
+          ls -lh dist/
+
+      - name: Upload package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: simple-live-desktop-${{ steps.vars.outputs.pkgver }}-aarch64
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.event.inputs.release == 'true')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.vars.outputs.pkgver }}
+          name: Simple Live Desktop ${{ steps.vars.outputs.pkgver }} (Arch Linux ARM aarch64)
+          generate_release_notes: true
+          files: |
+            dist/*.pkg.tar.*
+            dist/SHA256SUMS

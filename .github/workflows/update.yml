@@ -1,0 +1,47 @@
+name: Update upstream version
+
+on:
+  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check latest upstream release and update PKGBUILD
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/update-upstream.py
+
+      - name: Commit version bump
+        id: commit
+        run: |
+          if git diff --quiet -- PKGBUILD .SRCINFO; then
+            echo "Already up to date."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          version=$(sed -n 's/^pkgver=//p' PKGBUILD)
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add PKGBUILD .SRCINFO
+          git commit -m "chore: update to upstream $version"
+          git push
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          echo "pkgver=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Trigger build and release
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run build.yml --ref "${{ github.ref_name }}" -f release=true
