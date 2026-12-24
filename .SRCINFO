@@ -1,6 +1,6 @@
 pkgbase = simple-live-desktop
 	pkgdesc = 使用 Rust 和 GPUI 开发的 Simple Live 桌面直播客户端
-	pkgver = 1.0.4
+	pkgver = 1.1.0
 	pkgrel = 1
 	url = https://github.com/xiaoyaocz/simple_live_desktop
 	arch = aarch64
@@ -32,9 +32,9 @@ pkgbase = simple-live-desktop
 	optdepends = noto-fonts-cjk: 中文界面字体
 	optdepends = xdg-desktop-portal: 文件选择等桌面集成
 	optdepends = xdg-utils: 打开外部链接
-	source = simple_live_desktop-1.0.4.tar.gz::https://github.com/xiaoyaocz/simple_live_desktop/archive/refs/tags/1.0.4.tar.gz
-	source = ffmpeg-linux-source.tar.gz::https://github.com/xiaoyaocz/simple_live_desktop/releases/download/1.0.4/ffmpeg-linux-source.tar.gz
-	sha256sums = e988b5b427ed1223c2089c116563ef0971269deaad52eab15a9655f410ad661f
+	source = simple_live_desktop-1.1.0.tar.gz::https://github.com/xiaoyaocz/simple_live_desktop/archive/refs/tags/1.1.0.tar.gz
+	source = ffmpeg-linux-source.tar.gz::https://github.com/xiaoyaocz/simple_live_desktop/releases/download/1.1.0/ffmpeg-linux-source.tar.gz
+	sha256sums = 328a696395064da015162a577e3071cdd77525db189670ed757df0ed58b70f9d
 	sha256sums = a6bee51a50591e82561efd448282d839ae0cc6206cede770ab1b1ebd79f0682e
 
 pkgname = simple-live-desktop

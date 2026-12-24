@@ -1,8 +1,8 @@
 # Maintainer: local build
 pkgname=simple-live-desktop
 _pkgname=simple_live_desktop
-pkgver=1.0.4
-_upstream_tag=1.0.4
+pkgver=1.1.0
+_upstream_tag=1.1.0
 pkgrel=1
 pkgdesc="使用 Rust 和 GPUI 开发的 Simple Live 桌面直播客户端"
 arch=('aarch64' 'x86_64')
@@ -45,7 +45,7 @@ source=(
   "ffmpeg-linux-source.tar.gz::$url/releases/download/$_upstream_tag/ffmpeg-linux-source.tar.gz"
 )
 sha256sums=(
-  'e988b5b427ed1223c2089c116563ef0971269deaad52eab15a9655f410ad661f'
+  '328a696395064da015162a577e3071cdd77525db189670ed757df0ed58b70f9d'
   'a6bee51a50591e82561efd448282d839ae0cc6206cede770ab1b1ebd79f0682e'
 )
 
